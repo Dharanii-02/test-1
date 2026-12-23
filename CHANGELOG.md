@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [af230f2] - 2026-12-23 19:33:33 IST
+
+- **Progression**: `0bc95d4` --> `af230f2`
+- **Old Commit Hash**: `0bc95d4`
+- **New Commit Hash**: `af230f2`
+- **Timestamp (IST)**: `2026-12-23 19:33:33 IST`
+- **Commit Message**: `feat(billbox): implement M1-M4 offline shell, theme, persistence, payments, and tests`
+
+### Progression Summary
+Added IMPLEMENTATION_PLAN.md and scaffolded the offline-first BillBox Flutter app under Source-Code/ with Material 3 light/dark themes (deep teal, white, indigo) and default ₹ INR currency.
+Implemented the 4-tab navigation shell (Home, Bills, Vault, Insights), all 7 screens (Dashboard, Bills list, Add/Edit Bill, Bill Details, Vault, Insights, Settings), and 5 reusable widgets.
+Added BillItem, PaymentRecord, AppSettings, abstract BillRepository, shared_preferences LocalBillRepository, duplicate-guarded payment history, monthly expense metrics, recurring cycle scheduling, and 7 household categories.
+Added unit and widget tests under Source-Code/test/; flutter analyze/test and screenshot capture could not run in this environment because Flutter SDK is not installed (screenshot not captured).
+
+### Keylogger Report
+No keylogger log recorded for this session.
+setup/keylogger/Windows/logs/ contains only .gitkeep with no .log files present.
+Per setup/README.md, no keylogger activity was invented for this changelog entry.
+
+---
+
 ## [a2b4a70] - 2026-12-10 23:51:22 IST
 
 - **Progression**: `a46535e` --> `57bde24` --> `a2b4a70`
