@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/services/bill_scanner_service.dart';
 import '../core/utils/formatters.dart';
 import '../core/utils/id_generator.dart';
 import '../data/models/bill_category.dart';
@@ -98,6 +99,133 @@ class _AddEditBillScreenState extends State<AddEditBillScreen> {
     }
   }
 
+  Future<void> _openScannerSheet() async {
+    final rawController = TextEditingController();
+    final fileNameController = TextEditingController(text: 'scanned-bill.jpg');
+    final presets = BillScannerService.demoScanPresets();
+
+    final draft = await showModalBottomSheet<ScannedBillDraft>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            0,
+            16,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  'Scan Bill / OCR Auto-Fill',
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Choose a sample scan or paste extracted text from an image/PDF bill. You can review and edit all fields before saving.',
+                  style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: presets
+                      .map(
+                        (preset) => ActionChip(
+                          avatar: const Icon(Icons.document_scanner_rounded,
+                              size: 16),
+                          label: Text(preset.vendor ?? preset.receiptRef),
+                          onPressed: () =>
+                              Navigator.of(sheetContext).pop(preset),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: fileNameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Document file name (image or PDF)',
+                    prefixIcon: Icon(Icons.attach_file_rounded),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: rawController,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'OCR extracted bill text',
+                    hintText:
+                        'Paste text containing provider, amount (₹), and due date...',
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      final text = rawController.text.trim();
+                      if (text.isEmpty) return;
+                      final fileName = fileNameController.text.trim().isEmpty
+                          ? 'scanned-bill.jpg'
+                          : fileNameController.text.trim();
+                      final mime = fileName.toLowerCase().endsWith('.pdf')
+                          ? 'application/pdf'
+                          : 'image/jpeg';
+                      Navigator.of(sheetContext).pop(
+                        BillScannerService.parseExtractedText(
+                          text,
+                          fileName: fileName,
+                          mimeType: mime,
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.auto_fix_high_rounded),
+                    label: const Text('Extract & Auto-Fill Form'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    rawController.dispose();
+    fileNameController.dispose();
+
+    if (draft == null || !mounted) return;
+    setState(() {
+      if (draft.title != null) _titleController.text = draft.title!;
+      if (draft.vendor != null) _vendorController.text = draft.vendor!;
+      if (draft.amount != null) {
+        _amountController.text = draft.amount == draft.amount!.roundToDouble()
+            ? draft.amount!.toStringAsFixed(0)
+            : draft.amount!.toStringAsFixed(2);
+      }
+      if (draft.dueDate != null) _dueDate = draft.dueDate!;
+      _category = draft.category;
+      _receiptRefController.text = draft.receiptRef;
+      _receiptMimeType = draft.receiptMimeType;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Extracted bill fields (${(draft.confidence * 100).round()}% confidence). Please review before saving.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _save() async {
     final form = _formKey.currentState;
     if (form == null || !form.validate()) return;
@@ -166,6 +294,24 @@ class _AddEditBillScreenState extends State<AddEditBillScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
               children: <Widget>[
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.document_scanner_rounded,
+                      color: theme.colorScheme.secondary,
+                    ),
+                    title: const Text(
+                      'Scan Bill / OCR Auto-Fill',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text(
+                      'Extract provider, amount & due date from image/PDF text',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _openScannerSheet,
+                  ),
+                ),
+                const SizedBox(height: 14),
                 TextFormField(
                   controller: _titleController,
                   textCapitalization: TextCapitalization.words,

@@ -16,7 +16,54 @@ class SettingsScreen extends StatelessWidget {
   final SettingsController settingsController;
 
   static const List<String> _currencies = <String>['₹', '\$', '€', '£'];
-  static const List<int> _reminderOptions = <int>[1, 3, 5, 7];
+  static const List<int> _reminderOptions = <int>[7, 3, 1];
+  static const List<int> _anomalyThresholds = <int>[20, 30, 50];
+
+  Future<void> _editProfile(BuildContext context) async {
+    final ownerCtrl = TextEditingController(text: settingsController.ownerName);
+    final homeCtrl =
+        TextEditingController(text: settingsController.householdName);
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Household Profile'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextField(
+              controller: ownerCtrl,
+              decoration: const InputDecoration(labelText: 'Profile Name'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: homeCtrl,
+              decoration: const InputDecoration(labelText: 'Household Label'),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (saved == true) {
+      await settingsController.updateProfile(
+        ownerName: ownerCtrl.text,
+        householdName: homeCtrl.text,
+      );
+    }
+    ownerCtrl.dispose();
+    homeCtrl.dispose();
+  }
 
   Future<void> _copyBackup(BuildContext context) async {
     final payload = billController.exportJsonBackup();
@@ -109,6 +156,30 @@ class SettingsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
                 children: <Widget>[
                   Card(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        child: Icon(
+                          Icons.home_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      title: Text(
+                        settingsController.ownerName,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${settingsController.householdName} • Local offline profile (no cloud login)',
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Edit profile',
+                        onPressed: () => _editProfile(context),
+                        icon: const Icon(Icons.edit_rounded),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Card(
                     child: Padding(
                       padding: const EdgeInsets.all(18),
                       child: Column(
@@ -195,8 +266,57 @@ class SettingsScreen extends StatelessWidget {
                                 .toList(),
                           ),
                           const SizedBox(height: 16),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            value: settingsController.remindersEnabled,
+                            onChanged: settingsController.setRemindersEnabled,
+                            title: const Text('Smart Due-Date Reminders'),
+                            subtitle: const Text(
+                              'Local deadline alerts before bills are due',
+                            ),
+                          ),
+                          if (settingsController.remindersEnabled) ...<Widget>[
+                            Text(
+                              'Remind me before due date',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              children: _reminderOptions
+                                  .map(
+                                    (days) => FilterChip(
+                                      label: Text(
+                                        days == 1
+                                            ? '1 day before'
+                                            : '$days days before',
+                                      ),
+                                      selected: settingsController
+                                          .reminderDaysList
+                                          .contains(days),
+                                      onSelected: (_) => settingsController
+                                          .toggleReminderDay(days),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                            const SizedBox(height: 6),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              value: settingsController.overdueAlertsEnabled,
+                              onChanged:
+                                  settingsController.setOverdueAlertsEnabled,
+                              title: const Text('Overdue Payment Alerts'),
+                              subtitle: const Text(
+                                'Highlight bills past their due date',
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
                           Text(
-                            'Reminder Lead Time',
+                            'High-Bill Alert Threshold',
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -204,17 +324,15 @@ class SettingsScreen extends StatelessWidget {
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
-                            children: _reminderOptions
+                            children: _anomalyThresholds
                                 .map(
-                                  (days) => ChoiceChip(
-                                    label: Text(
-                                      days == 1 ? '1 day before' : '$days days',
-                                    ),
-                                    selected:
-                                        settingsController.reminderDaysBefore ==
-                                            days,
+                                  (pct) => ChoiceChip(
+                                    label: Text('+$pct% above avg'),
+                                    selected: settingsController
+                                            .anomalyThresholdPercent ==
+                                        pct,
                                     onSelected: (_) => settingsController
-                                        .setReminderDaysBefore(days),
+                                        .setAnomalyThresholdPercent(pct),
                                   ),
                                 )
                                 .toList(),

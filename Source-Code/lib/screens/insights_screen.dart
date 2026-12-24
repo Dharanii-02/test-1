@@ -2,6 +2,7 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 
+import '../core/services/analytics_service.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../data/models/bill_item.dart';
@@ -11,6 +12,7 @@ import '../widgets/bill_card.dart';
 import '../widgets/category_breakdown_bar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/summary_metric_card.dart';
+import 'calendar_screen.dart';
 
 /// Expense Insights screen showing spend totals, paid vs pending ratio, and category breakdown.
 class InsightsScreen extends StatelessWidget {
@@ -37,6 +39,20 @@ class InsightsScreen extends StatelessWidget {
     final renewals = billController.upcomingRenewals;
     final recentPayments = billController.payments;
     final paidPercent = (billController.paidProgress * 100).round();
+    final monthlySeries = AnalyticsService.monthlySeries(
+      billController.bills,
+      monthsBack: 6,
+    );
+    final maxMonthTotal = monthlySeries.fold<double>(
+      1,
+      (best, point) => point.total > best ? point.total : best,
+    );
+    final yearly = AnalyticsService.yearlySummary(billController.bills);
+    final highest = AnalyticsService.highestCategory(billController.bills);
+    final anomalies = AnalyticsService.detectHighBills(
+      billController.bills,
+      thresholdPercent: settingsController.anomalyThresholdPercent,
+    );
 
     if (billController.bills.isEmpty) {
       return const EmptyState(
@@ -82,6 +98,208 @@ class InsightsScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            'Month-wise Spending (Last 6 Months)',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => CalendarScreen(
+                                  billController: billController,
+                                  settingsController: settingsController,
+                                  onOpenBill: onOpenBill,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.calendar_month_rounded, size: 16),
+                          label: const Text('Calendar'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 140,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: monthlySeries.map((point) {
+                          final ratio = (point.total / maxMonthTotal).clamp(0.0, 1.0);
+                          return Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: <Widget>[
+                                  Text(
+                                    point.total > 0
+                                        ? AppFormatters.currency(
+                                            point.total,
+                                            currencySymbol: currency,
+                                          )
+                                        : '-',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontSize: 10,
+                                      fontFeatures: const <FontFeature>[
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Flexible(
+                                    child: Container(
+                                      width: 24,
+                                      height: (ratio * 90).clamp(6.0, 90.0),
+                                      decoration: BoxDecoration(
+                                        color: point.total > 0
+                                            ? theme.colorScheme.primary
+                                            : theme.colorScheme.outlineVariant,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    point.label,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const Divider(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        Text(
+                          'Yearly Summary (${yearly.year})',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          '${AppFormatters.currency(yearly.total, currencySymbol: currency)} • ${yearly.billCount} bills',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (highest != null) ...<Widget>[
+              const SizedBox(height: 16),
+              Card(
+                child: ListTile(
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: highest.key.color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(highest.key.icon, color: highest.key.color),
+                  ),
+                  title: const Text(
+                    'Highest Spending Category',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(highest.key.label),
+                  trailing: Text(
+                    AppFormatters.currency(
+                      highest.value,
+                      currencySymbol: currency,
+                    ),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (anomalies.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 16),
+              Card(
+                color: palette.overdueContainer.withValues(alpha: 0.5),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(Icons.trending_up_rounded,
+                              color: palette.overdue),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Unusually High Bills (${anomalies.length})',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: palette.overdue,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      for (final item in anomalies.take(3)) ...<Widget>[
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            item.bill.title,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(
+                            '+${item.percentAboveBaseline}% vs avg ${AppFormatters.currency(item.baselineAverage, currencySymbol: currency)}',
+                          ),
+                          trailing: Text(
+                            AppFormatters.currency(
+                              item.bill.amount,
+                              currencySymbol: currency,
+                            ),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: palette.overdue,
+                            ),
+                          ),
+                          onTap: () => onOpenBill(item.bill),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Card(
               child: Padding(

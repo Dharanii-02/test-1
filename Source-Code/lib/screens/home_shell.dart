@@ -6,6 +6,7 @@ import '../state/settings_controller.dart';
 import 'add_edit_bill_screen.dart';
 import 'bill_detail_screen.dart';
 import 'bills_list_screen.dart';
+import 'calendar_screen.dart';
 import 'dashboard_screen.dart';
 import 'insights_screen.dart';
 import 'settings_screen.dart';
@@ -42,6 +43,18 @@ class _HomeShellState extends State<HomeShell> {
         builder: (_) => SettingsScreen(
           billController: widget.billController,
           settingsController: widget.settingsController,
+        ),
+      ),
+    );
+  }
+
+  void _openCalendar() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CalendarScreen(
+          billController: widget.billController,
+          settingsController: widget.settingsController,
+          onOpenBill: _openBillDetail,
         ),
       ),
     );
@@ -137,6 +150,11 @@ class _HomeShellState extends State<HomeShell> {
               ],
             ),
             actions: <Widget>[
+              IconButton(
+                onPressed: _openCalendar,
+                tooltip: 'Payment Calendar',
+                icon: const Icon(Icons.calendar_month_rounded),
+              ),
               IconButton(
                 onPressed: () {
                   final mode = theme.brightness == Brightness.dark

@@ -2,6 +2,7 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 
+import '../core/services/reminder_service.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../data/models/bill_category.dart';
@@ -59,6 +60,10 @@ class DashboardScreen extends StatelessWidget {
     final monthlyPaid = billController.monthlyPaidAmount();
     final monthlyPending = billController.monthlyPendingAmount();
     final progressPercent = (billController.paidProgress * 100).round();
+    final reminders = ReminderService.buildReminders(
+      billController.bills,
+      settingsController.settings,
+    );
 
     if (billController.isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -162,6 +167,80 @@ class DashboardScreen extends StatelessWidget {
                 );
               },
             ),
+            if (reminders.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.notifications_active_rounded,
+                            size: 18,
+                            color: theme.colorScheme.secondary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Smart Reminders (${reminders.length})',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            settingsController.reminderDaysList
+                                .map((d) => '${d}d')
+                                .join(' / '),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      for (final reminder in reminders.take(3)) ...<Widget>[
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => onOpenBill(reminder.bill),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: <Widget>[
+                                Icon(
+                                  reminder.severity == ReminderSeverity.overdue
+                                      ? Icons.error_rounded
+                                      : Icons.schedule_rounded,
+                                  size: 16,
+                                  color: reminder.severity ==
+                                          ReminderSeverity.overdue
+                                      ? palette.overdue
+                                      : palette.upcoming,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    reminder.message,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
             if (overdue.isNotEmpty) ...<Widget>[
               const SizedBox(height: 20),
               Container(
