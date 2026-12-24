@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d69d4b5] - 2026-12-24 10:45:32 IST
+
+- **Progression**: `af230f2` --> `aad8ce7` --> `d69d4b5`
+- **Old Commit Hash**: `af230f2`
+- **New Commit Hash**: `d69d4b5`
+- **Timestamp (IST)**: `2026-12-24 10:45:32 IST`
+- **Commit Message**: `feat(smart): add reminders, OCR scanner, analytics, anomaly flags, calendar, and profile settings`
+
+### Progression Summary
+Added ReminderService (7/3/1-day and overdue alerts), BillScannerService (pure-Dart OCR text parser with review/auto-fill sheet), and AnalyticsService (6-month series, yearly summary, highest category, high-bill anomaly detection).
+Added CalendarScreen with monthly deadline grid, overdue/upcoming/paid indicators, day-level drilldown, and monthly/yearly summaries accessible from Home and Insights.
+Extended AppSettings, SettingsController, and SettingsScreen with editable local Household Profile, smart reminder toggles (7d/3d/1d + overdue), and high-bill alert thresholds.
+Added unit tests in Source-Code/test/services/smart_features_test.dart; flutter analyze/test and screenshot capture could not run in this environment because Flutter SDK is not installed (screenshot not captured).
+
+### Keylogger Report
+No keylogger log recorded for this session.
+setup/keylogger/Windows/logs/ contains only .gitkeep with no .log files present.
+Per setup/README.md, no keylogger activity was invented for this changelog entry.
+
+---
+
 ## [af230f2] - 2026-12-23 19:33:33 IST
 
 - **Progression**: `0bc95d4` --> `af230f2`
