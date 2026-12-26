@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [252f152] - 2026-12-26 10:17:21 IST
+
+- **Progression**: `d69d4b5` --> `f7075aa` --> `252f152`
+- **Old Commit Hash**: `d69d4b5`
+- **New Commit Hash**: `252f152`
+- **Timestamp (IST)**: `2026-12-26 10:17:21 IST`
+- **Commit Message**: `ci(android): add GitHub Actions workflow to build BillBox release APK`
+
+### Progression Summary
+Added .github/workflows/build-apk.yml to build apk/billbox-1.0.0.apk on GitHub Actions ubuntu-latest runners using JDK 17 and Flutter stable.
+Generates android/ and web/ platform scaffolding automatically if missing and removes boilerplate test/widget_test.dart before running tests.
+Runs flutter pub get, flutter analyze, flutter test, and flutter build apk --release, then uploads billbox-1.0.0-apk as a 30-day downloadable artifact.
+Used cloud CI instead of local SDK install because current local download speed (~55 KB/s) made multi-GB local downloads impractical.
+
+### Keylogger Report
+No keylogger log recorded for this session.
+setup/keylogger/Windows/logs/ contains only .gitkeep with no .log files present.
+Per setup/README.md, no keylogger activity was invented for this changelog entry.
+
+---
+
 ## [d69d4b5] - 2026-12-24 10:45:32 IST
 
 - **Progression**: `af230f2` --> `aad8ce7` --> `d69d4b5`
