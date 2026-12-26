@@ -1,3 +1,4 @@
+
 import '../../core/utils/formatters.dart';
 import 'bill_category.dart';
 
@@ -20,8 +21,6 @@ class BillItem {
     this.receiptRef,
     this.receiptMimeType,
     this.notes = '',
-    required this.createdAt,
-    required this.updatedAt,
   });
 
   final String id;
@@ -36,6 +35,7 @@ class BillItem {
   final DateTime? paidAt;
   final DateTime? warrantyEndDate;
   final String? receiptRef;
+
   /// Optional MIME hint (e.g., `application/pdf`, `image/jpeg`) preparing for file attachments.
   final String? receiptMimeType;
   final String notes;

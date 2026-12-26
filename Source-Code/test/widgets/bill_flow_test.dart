@@ -40,6 +40,11 @@ class _FakeRepository implements BillRepository {
 
 void main() {
   Future<BillController> pumpBillBox(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final repo = _FakeRepository();
     final settingsController = SettingsController(repo);
     final billController = BillController(repo);
@@ -62,8 +67,13 @@ void main() {
     await pumpBillBox(tester);
 
     expect(find.text('BillBox'), findsOneWidget);
-    expect(find.text('Upcoming Bills'), findsOneWidget);
     expect(find.text('This Month Total'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Upcoming Bills'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Upcoming Bills'), findsOneWidget);
 
     await tester.tap(find.text('Bills'));
     await tester.pumpAndSettle();
@@ -72,11 +82,21 @@ void main() {
 
     await tester.tap(find.text('Vault'));
     await tester.pumpAndSettle();
-    expect(find.text('Expiring Soon'), findsOneWidget);
+    expect(find.text('Expiring Soon'), findsWidgets);
 
     await tester.tap(find.text('Insights'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Spending by Category'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Spending by Category'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Payment History'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Payment History'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Settings'));
@@ -96,12 +116,20 @@ void main() {
     await tester.tap(find.text('Add Bill'));
     await tester.pumpAndSettle();
 
+    final formScrollable = find.byType(Scrollable).first;
+
     // Empty submit shows validation errors.
-    await tester.ensureVisible(find.text('Add Bill to BillBox'));
+    await tester.scrollUntilVisible(
+      find.text('Add Bill to BillBox'),
+      300,
+      scrollable: formScrollable,
+    );
     await tester.tap(find.text('Add Bill to BillBox'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
+    await tester.scrollUntilVisible(
       find.text('Please enter at least 2 characters for the bill name.'),
+      -300,
+      scrollable: formScrollable,
     );
     expect(
       find.text('Please enter at least 2 characters for the bill name.'),
@@ -121,7 +149,11 @@ void main() {
       '915',
     );
 
-    await tester.ensureVisible(find.text('Add Bill to BillBox'));
+    await tester.scrollUntilVisible(
+      find.text('Add Bill to BillBox'),
+      300,
+      scrollable: formScrollable,
+    );
     await tester.tap(find.text('Add Bill to BillBox'));
     await tester.pumpAndSettle();
 

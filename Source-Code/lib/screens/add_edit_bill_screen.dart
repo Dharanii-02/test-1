@@ -374,7 +374,8 @@ class _AddEditBillScreenState extends State<AddEditBillScreen> {
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<BillCategory>(
-                  value: _category,
+                  key: ValueKey<BillCategory>(_category),
+                  initialValue: _category,
                   decoration: const InputDecoration(
                     labelText: 'Category',
                     prefixIcon: Icon(Icons.category_rounded),
@@ -403,7 +404,8 @@ class _AddEditBillScreenState extends State<AddEditBillScreen> {
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<Recurrence>(
-                  value: _recurrence,
+                  key: ValueKey<Recurrence>(_recurrence),
+                  initialValue: _recurrence,
                   decoration: const InputDecoration(
                     labelText: 'Billing Cycle',
                     prefixIcon: Icon(Icons.repeat_rounded),
