@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [7f0ff68] - 2026-12-26 14:11:59 IST
+
+- **Progression**: `252f152` --> `7ec3580` --> `7f0ff68`
+- **Old Commit Hash**: `252f152`
+- **New Commit Hash**: `7f0ff68`
+- **Timestamp (IST)**: `2026-12-26 14:11:59 IST`
+- **Commit Message**: `fix(build): remove duplicate BillItem params, fix lints include, and pass all 17 tests`
+
+### Progression Summary
+Removed duplicate required createdAt and updatedAt constructor parameters in Source-Code/lib/data/models/bill_item.dart that blocked compilation in CI.
+Fixed analysis_options.yaml include path from package:flutter_lints/flutter_lints.yaml to package:flutter_lints/flutter.yaml.
+Replaced deprecated DropdownButtonFormField value with initialValue + ValueKey in add_edit_bill_screen.dart and removed 7 unnecessary dart:ui imports.
+Updated test/widgets/bill_flow_test.dart to scroll lazy ListView items and verified locally with Flutter 3.50.4 (17/17 tests passed).
+
+### Keylogger Report
+No keylogger log recorded for this session.
+setup/keylogger/Windows/logs/ contains only .gitkeep with no .log files present.
+Per setup/README.md, no keylogger activity was invented for this changelog entry.
+
+---
+
 ## [252f152] - 2026-12-26 10:17:21 IST
 
 - **Progression**: `d69d4b5` --> `f7075aa` --> `252f152`
